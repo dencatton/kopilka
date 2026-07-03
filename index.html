@@ -6,6 +6,7 @@
 <title>Капилки</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -22,46 +23,63 @@
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0; padding:0; background:var(--bg); color:var(--silver); font-family:'Inter',sans-serif; min-height:100vh;}
-  .wrap{max-width:520px; margin:0 auto; padding:20px 16px 60px;}
+  .wrap{max-width:540px; margin:0 auto; padding:20px 16px 60px;}
 
-  .head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:22px; padding:0 2px;}
+  .head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:18px; padding:0 2px;}
   .head h1{font-family:'Big Shoulders Display',sans-serif; font-weight:800; font-size:28px; letter-spacing:0.5px; margin:0; text-transform:uppercase;}
   .head span{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); letter-spacing:1px;}
 
-  .pot{background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px; margin-bottom:16px; position:relative; overflow:hidden;}
-  .pot::before{content:''; position:absolute; top:0; left:0; right:0; height:2px;}
-  .pot.audi::before{background:linear-gradient(90deg,var(--red),transparent);}
-  .pot.park::before{background:linear-gradient(90deg,var(--teal),transparent);}
+  /* ===== HERO / CAR ===== */
+  .hero{background:radial-gradient(120% 140% at 30% 0%, #1A2230 0%, #0D1119 60%, #0A0E14 100%); border:1px solid var(--line); border-radius:16px; padding:22px 18px 0; margin-bottom:16px; position:relative; overflow:hidden;}
+  .hero-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; position:relative; z-index:2;}
+  .hero-label{font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; color:var(--silver-dim);}
+  .hero-goal-edit{display:flex; gap:6px; align-items:center; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim);}
+  .hero-goal-edit input{width:70px; background:transparent; border:none; border-bottom:1px dashed var(--silver-dim); color:var(--silver-dim); font-family:'JetBrains Mono',monospace; font-size:11px; text-align:right; outline:none;}
+  .hero-num{font-family:'JetBrains Mono',monospace; font-weight:800; font-size:44px; letter-spacing:0.5px; color:#F5F7F9; position:relative; z-index:2; line-height:1;}
+  .hero-num span{font-size:20px; color:var(--silver-dim); font-weight:500; margin-left:4px;}
+  .hero-sub{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--silver-dim); margin-top:4px; position:relative; z-index:2;}
+  .hero-bar-track{height:6px; background:#1A212B; border-radius:3px; overflow:hidden; margin-top:14px; position:relative; z-index:2;}
+  .hero-bar-fill{height:100%; border-radius:3px; background:linear-gradient(90deg,var(--red),#F2536B); width:0%; transition:width .5s ease;}
+  .car-svg{width:100%; height:auto; display:block; margin-top:12px; position:relative; z-index:1; opacity:0.92;}
 
+  .predict{display:flex; gap:10px; margin:14px 0 0; padding:12px 14px; background:#0E131A; border:1px solid var(--line); border-radius:11px; position:relative; z-index:2;}
+  .predict-icon{font-size:18px; line-height:1; padding-top:1px;}
+  .predict-text{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--silver); line-height:1.5;}
+  .predict-text b{color:#F2536B;}
+  .predict-text.ok b{color:var(--teal);}
+
+  .hero-actions{display:flex; gap:6px; margin:14px 0 18px; position:relative; z-index:2; flex-wrap:wrap;}
+  .hero-actions .btn-quick{background:#1A212B; color:var(--silver-dim); border:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:500; padding:7px 10px; border-radius:8px; cursor:pointer;}
+  .hero-actions .btn-quick.active{border-color:var(--silver-dim); color:var(--silver);}
+  .hero-row{display:flex; gap:8px; position:relative; z-index:2; padding-bottom:18px;}
+  .amt-input{flex:1; background:#0E131A; border:1px solid var(--line); color:var(--silver); font-family:'JetBrains Mono',monospace; font-size:16px; padding:11px 10px; border-radius:9px; width:100%; outline:none;}
+  .amt-input:focus{border-color:var(--silver-dim);}
+  .btn{border:none; border-radius:9px; font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:14px; letter-spacing:0.5px; text-transform:uppercase; padding:11px 14px; cursor:pointer; transition:opacity .15s; white-space:nowrap;}
+  .btn:active{opacity:0.7;}
+  .btn-plus.audi{background:var(--red); color:#fff;}
+  .btn-minus{background:#1A212B; color:var(--silver-dim); border:1px solid var(--line);}
+  .btn-plus.park{background:var(--teal); color:#08201A;}
+
+  /* ===== CHART ===== */
+  .chart-card{background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line); border-radius:14px; padding:16px 16px 8px; margin-bottom:16px;}
+  .chart-card-title{font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--silver-dim); letter-spacing:1px; margin-bottom:10px; text-transform:uppercase;}
+  .chart-wrap{height:150px; position:relative;}
+  .chart-empty{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--silver-dim); padding:30px 0; text-align:center;}
+
+  /* ===== POT (parking) ===== */
+  .pot{background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px; margin-bottom:16px; position:relative; overflow:hidden;}
+  .pot::before{content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--teal),transparent);}
   .pot-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;}
   .pot-title{font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:15px; text-transform:uppercase; letter-spacing:1px; color:var(--silver-dim);}
   .pot-title b{color:var(--silver); font-weight:800;}
   .pot-goal{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); text-align:right;}
-
-  .odometer{font-family:'JetBrains Mono',monospace; font-weight:700; font-size:38px; letter-spacing:1px; margin:4px 0 10px; display:flex; align-items:baseline; gap:6px;}
-  .odometer .cur{color:var(--silver);}
-  .odometer.audi .cur{color:#F2F4F6;}
+  .odometer{font-family:'JetBrains Mono',monospace; font-weight:700; font-size:34px; letter-spacing:1px; margin:4px 0 10px; display:flex; align-items:baseline; gap:6px;}
   .odometer .unit{font-size:16px; color:var(--silver-dim); font-weight:500;}
-
-  .bar-track{height:6px; background:#1A212B; border-radius:3px; overflow:hidden; margin-bottom:16px;}
-  .bar-fill{height:100%; border-radius:3px; transition:width .4s ease; width:0%;}
-  .bar-fill.audi{background:linear-gradient(90deg,var(--red),#E8455E);}
-  .bar-label{display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); margin-top:-10px; margin-bottom:16px;}
-
   .row{display:flex; gap:8px; margin-bottom:8px;}
-  .amt-input{flex:1; background:#0E131A; border:1px solid var(--line); color:var(--silver); font-family:'JetBrains Mono',monospace; font-size:16px; padding:11px 10px; border-radius:9px; width:100%; outline:none;}
-  .amt-input:focus{border-color:var(--silver-dim);}
   .cur-select{background:#0E131A; border:1px solid var(--line); color:var(--silver); font-family:'JetBrains Mono',monospace; font-size:14px; padding:0 10px; border-radius:9px;}
-
-  .btn{border:none; border-radius:9px; font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:14px; letter-spacing:0.5px; text-transform:uppercase; padding:11px 14px; cursor:pointer; transition:opacity .15s; white-space:nowrap;}
-  .btn:active{opacity:0.7;}
-  .btn:disabled{opacity:0.4; pointer-events:none;}
-  .btn-plus.audi{background:var(--red); color:#fff;}
-  .btn-minus{background:#1A212B; color:var(--silver-dim); border:1px solid var(--line);}
-  .btn-plus.park{background:var(--teal); color:#08201A;}
-  .btn-quick{background:#1A212B; color:var(--silver-dim); border:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:500; text-transform:none; padding:7px 10px;}
-  .btn-quick.active{border-color:var(--silver-dim); color:var(--silver);}
   .quick-row{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;}
+  .btn-quick{background:#1A212B; color:var(--silver-dim); border:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:500; text-transform:none; padding:7px 10px; border-radius:8px; cursor:pointer;}
+  .btn-quick.active{border-color:var(--silver-dim); color:var(--silver);}
 
   .split{display:flex; gap:14px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line);}
   .split-item{flex:1;}
@@ -81,9 +99,6 @@
   .hist-row .h-del{color:var(--silver-dim); cursor:pointer; padding:0 4px;}
   .hist-empty{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--silver-dim); padding:8px 0;}
 
-  .goal-edit{display:flex; gap:6px; align-items:center; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); margin-top:2px;}
-  .goal-edit input{width:75px; background:transparent; border:none; border-bottom:1px dashed var(--silver-dim); color:var(--silver-dim); font-family:'JetBrains Mono',monospace; font-size:11px; text-align:right; outline:none;}
-
   .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1A212B; border:1px solid var(--line); color:var(--silver); padding:10px 18px; border-radius:9px; font-family:'JetBrains Mono',monospace; font-size:12px; opacity:0; transition:all .25s ease; pointer-events:none; z-index:50;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
 
@@ -100,34 +115,62 @@
     <span id="today"></span>
   </div>
 
-  <!-- AUDI Q8 POT -->
-  <div class="pot audi">
-    <div class="pot-top">
-      <div class="pot-title">Копилка · <b>Audi Q8</b></div>
-      <div class="pot-goal">
-        цель: <span id="audiGoalDisp">65 000</span> €
-        <div class="goal-edit">изменить <input type="number" id="audiGoalInput" placeholder="65000"></div>
-      </div>
+  <!-- HERO: AUDI Q8 -->
+  <div class="hero">
+    <div class="hero-top">
+      <div class="hero-label">Копилка · Audi Q8</div>
+      <div class="hero-goal-edit">цель <input type="number" id="audiGoalInput" placeholder="65000"> €</div>
     </div>
-    <div class="odometer audi"><span class="cur" id="audiTotal">0</span><span class="unit">€</span></div>
-    <div class="bar-track"><div class="bar-fill audi" id="audiBar"></div></div>
-    <div class="bar-label"><span id="audiPct">0%</span><span id="audiLeft">осталось 0 €</span></div>
+    <div class="hero-num" id="audiTotal">0<span>€</span></div>
+    <div class="hero-sub" id="audiPctSub">0% от 65 000 €</div>
+    <div class="hero-bar-track"><div class="hero-bar-fill" id="audiBar"></div></div>
 
-    <div class="quick-row">
+    <svg class="car-svg" viewBox="0 0 600 160" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="carGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#3A4454"/>
+          <stop offset="100%" stop-color="#1A2029"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="300" cy="140" rx="260" ry="10" fill="#000" opacity="0.35"/>
+      <path d="M40 110 C40 90 60 78 90 74 L140 55 C160 46 190 40 230 40 L370 40 C405 40 430 46 452 58 L500 78 C525 82 545 92 552 108 L552 120 C552 126 547 130 541 130 L490 130 C490 112 476 98 458 98 C440 98 426 112 426 130 L190 130 C190 112 176 98 158 98 C140 98 126 112 126 130 L60 130 C49 130 40 121 40 120 Z"
+        fill="url(#carGrad)" stroke="#4A5568" stroke-width="1.5"/>
+      <path d="M158 55 L222 55 L214 43 L172 43 Z" fill="#0D1119" opacity="0.9"/>
+      <path d="M232 43 L360 43 L372 55 L228 55 Z" fill="#0D1119" opacity="0.9"/>
+      <circle cx="458" cy="130" r="26" fill="#12171F" stroke="#6E7885" stroke-width="2"/>
+      <circle cx="458" cy="130" r="11" fill="#3A4454"/>
+      <circle cx="158" cy="130" r="26" fill="#12171F" stroke="#6E7885" stroke-width="2"/>
+      <circle cx="158" cy="130" r="11" fill="#3A4454"/>
+      <rect x="500" y="82" width="14" height="6" rx="2" fill="#F2536B"/>
+      <rect x="52" y="94" width="10" height="5" rx="2" fill="#E8EDF2" opacity="0.8"/>
+    </svg>
+
+    <div class="predict" id="predictBox">
+      <div class="predict-icon">📈</div>
+      <div class="predict-text" id="predictText">Добавь пару взносов — посчитаю прогноз</div>
+    </div>
+
+    <div class="hero-actions">
       <button class="btn-quick active" data-audi-quick="500">+500</button>
       <button class="btn-quick" data-audi-quick="250">+250</button>
       <button class="btn-quick" data-audi-quick="1000">+1000</button>
     </div>
-    <div class="row">
+    <div class="hero-row">
       <input class="amt-input" id="audiAmt" type="number" inputmode="decimal" value="500">
       <button class="btn btn-plus audi" id="audiAdd">+ Внести</button>
       <button class="btn btn-minus" id="audiSub">−</button>
     </div>
+  </div>
 
-    <div class="hist">
-      <div class="hist-title" id="audiHistToggle"><span>История</span><span>▾</span></div>
-      <div class="hist-list" id="audiHistList"><div class="hist-empty">Пока пусто</div></div>
-    </div>
+  <!-- CHART -->
+  <div class="chart-card">
+    <div class="chart-card-title">Динамика накоплений</div>
+    <div class="chart-wrap"><canvas id="audiChart"></canvas></div>
+  </div>
+
+  <div class="chart-card" style="padding-bottom:4px;">
+    <div class="chart-card-title" id="audiHistToggle" style="cursor:pointer; display:flex; justify-content:space-between;"><span>История · Audi Q8</span><span>▾</span></div>
+    <div class="hist-list" id="audiHistList"><div class="hist-empty">Пока пусто</div></div>
   </div>
 
   <!-- PARKING POT -->
@@ -136,7 +179,7 @@
       <div class="pot-title">Копилка · <b>Парковка</b></div>
       <div class="pot-goal">свободные накопления</div>
     </div>
-    <div class="odometer"><span class="cur" id="parkTotalEur">0</span><span class="unit">€ экв.</span></div>
+    <div class="odometer"><span id="parkTotalEur">0</span><span class="unit">€ экв.</span></div>
 
     <div class="split">
       <div class="split-item">
@@ -180,6 +223,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let audiEntries = [];
 let parkEntries = [];
 let audiGoal = 65000;
+let audiChartInstance = null;
 const GOAL_KEY = 'audi_goal';
 
 function fmt(n){ return Number(n).toLocaleString('ru-RU', {maximumFractionDigits:0}); }
@@ -209,15 +253,90 @@ async function loadAll(){
   document.getElementById('loadingScreen').style.display = 'none';
 }
 
+function computePrediction(total){
+  if(audiEntries.length < 2){
+    return {text:'Добавь пару взносов — посчитаю прогноз', ok:true};
+  }
+  const first = new Date(audiEntries[0].created_at);
+  const now = new Date();
+  const daysPassed = Math.max(1, (now - first) / 86400000);
+  const dailyRate = total / daysPassed;
+
+  if(total >= audiGoal){
+    return {text:'Цель уже достигнута! 🎉', ok:true};
+  }
+  if(dailyRate <= 0){
+    return {text:'При текущем темпе цель не будет достигнута — увеличь взносы', ok:false};
+  }
+  const remaining = audiGoal - total;
+  const daysLeft = Math.ceil(remaining / dailyRate);
+  const finishDate = new Date(now.getTime() + daysLeft*86400000);
+  const finishStr = finishDate.toLocaleDateString('ru-RU', {day:'2-digit', month:'long', year:'numeric'});
+  const monthsLeft = (daysLeft/30.4).toFixed(1);
+  return {
+    text: `Темп: <b>~${fmt(dailyRate.toFixed(0))} €/день</b>. При таком темпе купишь Q8 к <b>${finishStr}</b> (через ~${monthsLeft} мес.)`,
+    ok: true
+  };
+}
+
+function renderChart(){
+  const ctx = document.getElementById('audiChart');
+  if(audiEntries.length === 0){
+    if(audiChartInstance){ audiChartInstance.destroy(); audiChartInstance = null; }
+    ctx.parentElement.innerHTML = '<div class="chart-empty">Пока нет данных для графика</div>';
+    return;
+  }
+  let running = 0;
+  const points = audiEntries.map(e => {
+    running += Number(e.amount);
+    return { x: new Date(e.created_at), y: running };
+  });
+  const labels = points.map(p => p.x.toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit'}));
+  const data = points.map(p => p.y);
+
+  if(audiChartInstance){ audiChartInstance.destroy(); }
+  audiChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        data,
+        borderColor: '#C8102E',
+        backgroundColor: 'rgba(200,16,46,0.12)',
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        fill: true,
+        tension: 0.25
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display:false }, tooltip: {
+        callbacks: { label: (c)=> fmt(c.parsed.y) + ' €' },
+        backgroundColor:'#1A212B', borderColor:'#232B37', borderWidth:1, titleColor:'#C9D0D8', bodyColor:'#C9D0D8'
+      }},
+      scales: {
+        x: { grid:{ color:'#1A212B' }, ticks:{ color:'#6E7885', font:{family:'JetBrains Mono', size:10}, maxTicksLimit:6 } },
+        y: { grid:{ color:'#1A212B' }, ticks:{ color:'#6E7885', font:{family:'JetBrains Mono', size:10} } }
+      }
+    }
+  });
+}
+
 function render(){
   const total = audiEntries.reduce((s,e)=>s+Number(e.amount),0);
-  document.getElementById('audiTotal').textContent = fmt(total);
-  document.getElementById('audiGoalDisp').textContent = fmt(audiGoal);
+  document.getElementById('audiTotal').innerHTML = fmt(total) + '<span>€</span>';
   document.getElementById('audiGoalInput').placeholder = fmt(audiGoal);
   const pct = audiGoal > 0 ? Math.min(100, (total/audiGoal)*100) : 0;
   document.getElementById('audiBar').style.width = pct + '%';
-  document.getElementById('audiPct').textContent = pct.toFixed(1) + '%';
-  document.getElementById('audiLeft').textContent = 'осталось ' + fmt(Math.max(0,audiGoal-total)) + ' €';
+  document.getElementById('audiPctSub').textContent = pct.toFixed(1) + '% от ' + fmt(audiGoal) + ' €';
+
+  const pred = computePrediction(total);
+  const box = document.getElementById('predictText');
+  box.innerHTML = pred.text;
+  box.className = 'predict-text' + (pred.ok ? ' ok' : '');
 
   const audiList = document.getElementById('audiHistList');
   audiList.innerHTML = audiEntries.length === 0 ? '<div class="hist-empty">Пока пусто</div>' :
@@ -242,6 +361,8 @@ function render(){
         <span class="h-amt ${e.amount>=0?'pos':'neg'}">${e.amount>=0?'+':''}${fmt(e.amount)} ${e.currency==='EUR'?'€':'$'}</span>
         <span class="h-del" data-del-park="${e.id}">✕</span>
       </div>`).join('');
+
+  renderChart();
 }
 
 document.querySelectorAll('[data-audi-quick]').forEach(btn=>{
