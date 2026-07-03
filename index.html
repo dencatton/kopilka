@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Капилки</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E14;
+    --panel:#12171F;
+    --panel2:#161C26;
+    --line:#232B37;
+    --silver:#C9D0D8;
+    --silver-dim:#6E7885;
+    --red:#C8102E;
+    --teal:#2AD1A3;
+    --usd:#E8B84B;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--silver); font-family:'Inter',sans-serif; min-height:100vh;}
+  .wrap{max-width:520px; margin:0 auto; padding:20px 16px 60px;}
+
+  .head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:22px; padding:0 2px;}
+  .head h1{font-family:'Big Shoulders Display',sans-serif; font-weight:800; font-size:28px; letter-spacing:0.5px; margin:0; text-transform:uppercase;}
+  .head span{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); letter-spacing:1px;}
+
+  .pot{background:linear-gradient(180deg,var(--panel),var(--panel2)); border:1px solid var(--line); border-radius:14px; padding:18px 18px 16px; margin-bottom:16px; position:relative; overflow:hidden;}
+  .pot::before{content:''; position:absolute; top:0; left:0; right:0; height:2px;}
+  .pot.audi::before{background:linear-gradient(90deg,var(--red),transparent);}
+  .pot.park::before{background:linear-gradient(90deg,var(--teal),transparent);}
+
+  .pot-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;}
+  .pot-title{font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:15px; text-transform:uppercase; letter-spacing:1px; color:var(--silver-dim);}
+  .pot-title b{color:var(--silver); font-weight:800;}
+  .pot-goal{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); text-align:right;}
+
+  .odometer{font-family:'JetBrains Mono',monospace; font-weight:700; font-size:38px; letter-spacing:1px; margin:4px 0 10px; display:flex; align-items:baseline; gap:6px;}
+  .odometer .cur{color:var(--silver);}
+  .odometer.audi .cur{color:#F2F4F6;}
+  .odometer .unit{font-size:16px; color:var(--silver-dim); font-weight:500;}
+
+  .bar-track{height:6px; background:#1A212B; border-radius:3px; overflow:hidden; margin-bottom:16px;}
+  .bar-fill{height:100%; border-radius:3px; transition:width .4s ease; width:0%;}
+  .bar-fill.audi{background:linear-gradient(90deg,var(--red),#E8455E);}
+  .bar-label{display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); margin-top:-10px; margin-bottom:16px;}
+
+  .row{display:flex; gap:8px; margin-bottom:8px;}
+  .amt-input{flex:1; background:#0E131A; border:1px solid var(--line); color:var(--silver); font-family:'JetBrains Mono',monospace; font-size:16px; padding:11px 10px; border-radius:9px; width:100%; outline:none;}
+  .amt-input:focus{border-color:var(--silver-dim);}
+  .cur-select{background:#0E131A; border:1px solid var(--line); color:var(--silver); font-family:'JetBrains Mono',monospace; font-size:14px; padding:0 10px; border-radius:9px;}
+
+  .btn{border:none; border-radius:9px; font-family:'Big Shoulders Display',sans-serif; font-weight:700; font-size:14px; letter-spacing:0.5px; text-transform:uppercase; padding:11px 14px; cursor:pointer; transition:opacity .15s; white-space:nowrap;}
+  .btn:active{opacity:0.7;}
+  .btn:disabled{opacity:0.4; pointer-events:none;}
+  .btn-plus.audi{background:var(--red); color:#fff;}
+  .btn-minus{background:#1A212B; color:var(--silver-dim); border:1px solid var(--line);}
+  .btn-plus.park{background:var(--teal); color:#08201A;}
+  .btn-quick{background:#1A212B; color:var(--silver-dim); border:1px solid var(--line); font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:500; text-transform:none; padding:7px 10px;}
+  .btn-quick.active{border-color:var(--silver-dim); color:var(--silver);}
+  .quick-row{display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;}
+
+  .split{display:flex; gap:14px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line);}
+  .split-item{flex:1;}
+  .split-cur{font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--silver-dim); letter-spacing:1px; margin-bottom:2px;}
+  .split-val{font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700;}
+  .split-val.eur{color:var(--teal);}
+  .split-val.usd{color:var(--usd);}
+
+  .hist{margin-top:14px;}
+  .hist-title{font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--silver-dim); letter-spacing:1px; margin-bottom:6px; display:flex; justify-content:space-between; cursor:pointer; user-select:none;}
+  .hist-list{max-height:0; overflow:hidden; transition:max-height .25s ease;}
+  .hist-list.open{max-height:260px; overflow-y:auto;}
+  .hist-row{display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:12px; padding:6px 0; border-bottom:1px solid #1A212B;}
+  .hist-row .h-amt.pos{color:var(--teal);}
+  .hist-row .h-amt.neg{color:var(--red);}
+  .hist-row .h-date{color:var(--silver-dim);}
+  .hist-row .h-del{color:var(--silver-dim); cursor:pointer; padding:0 4px;}
+  .hist-empty{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--silver-dim); padding:8px 0;}
+
+  .goal-edit{display:flex; gap:6px; align-items:center; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); margin-top:2px;}
+  .goal-edit input{width:75px; background:transparent; border:none; border-bottom:1px dashed var(--silver-dim); color:var(--silver-dim); font-family:'JetBrains Mono',monospace; font-size:11px; text-align:right; outline:none;}
+
+  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1A212B; border:1px solid var(--line); color:var(--silver); padding:10px 18px; border-radius:9px; font-family:'JetBrains Mono',monospace; font-size:12px; opacity:0; transition:all .25s ease; pointer-events:none; z-index:50;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .loading{position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; color:var(--silver-dim); font-size:13px; z-index:100;}
+</style>
+</head>
+<body>
+
+<div class="loading" id="loadingScreen">подключаюсь к базе…</div>
+
+<div class="wrap">
+  <div class="head">
+    <h1>Капилки</h1>
+    <span id="today"></span>
+  </div>
+
+  <!-- AUDI Q8 POT -->
+  <div class="pot audi">
+    <div class="pot-top">
+      <div class="pot-title">Копилка · <b>Audi Q8</b></div>
+      <div class="pot-goal">
+        цель: <span id="audiGoalDisp">65 000</span> €
+        <div class="goal-edit">изменить <input type="number" id="audiGoalInput" placeholder="65000"></div>
+      </div>
+    </div>
+    <div class="odometer audi"><span class="cur" id="audiTotal">0</span><span class="unit">€</span></div>
+    <div class="bar-track"><div class="bar-fill audi" id="audiBar"></div></div>
+    <div class="bar-label"><span id="audiPct">0%</span><span id="audiLeft">осталось 0 €</span></div>
+
+    <div class="quick-row">
+      <button class="btn-quick active" data-audi-quick="500">+500</button>
+      <button class="btn-quick" data-audi-quick="250">+250</button>
+      <button class="btn-quick" data-audi-quick="1000">+1000</button>
+    </div>
+    <div class="row">
+      <input class="amt-input" id="audiAmt" type="number" inputmode="decimal" value="500">
+      <button class="btn btn-plus audi" id="audiAdd">+ Внести</button>
+      <button class="btn btn-minus" id="audiSub">−</button>
+    </div>
+
+    <div class="hist">
+      <div class="hist-title" id="audiHistToggle"><span>История</span><span>▾</span></div>
+      <div class="hist-list" id="audiHistList"><div class="hist-empty">Пока пусто</div></div>
+    </div>
+  </div>
+
+  <!-- PARKING POT -->
+  <div class="pot park">
+    <div class="pot-top">
+      <div class="pot-title">Копилка · <b>Парковка</b></div>
+      <div class="pot-goal">свободные накопления</div>
+    </div>
+    <div class="odometer"><span class="cur" id="parkTotalEur">0</span><span class="unit">€ экв.</span></div>
+
+    <div class="split">
+      <div class="split-item">
+        <div class="split-cur">EUR</div>
+        <div class="split-val eur" id="parkEur">0 €</div>
+      </div>
+      <div class="split-item">
+        <div class="split-cur">USD</div>
+        <div class="split-val usd" id="parkUsd">$0</div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <select class="cur-select" id="parkCur">
+        <option value="EUR">€</option>
+        <option value="USD">$</option>
+      </select>
+      <input class="amt-input" id="parkAmt" type="number" inputmode="decimal" placeholder="сумма">
+      <button class="btn btn-plus park" id="parkAdd">+</button>
+      <button class="btn btn-minus" id="parkSub">−</button>
+    </div>
+
+    <div class="hist">
+      <div class="hist-title" id="parkHistToggle"><span>История</span><span>▾</span></div>
+      <div class="hist-list" id="parkHistList"><div class="hist-empty">Пока пусто</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== TELEGRAM WEB APP INIT ======
+try{ Telegram.WebApp.ready(); Telegram.WebApp.expand(); }catch(e){}
+
+// ====== SUPABASE CONFIG ======
+const SUPABASE_URL = 'https://xxdebkdnwwjbxtdnqjyk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_jO13EJNNsQHjzpbaC6NjQg_tJrnBq-7';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let audiEntries = [];
+let parkEntries = [];
+let audiGoal = 65000;
+const GOAL_KEY = 'audi_goal';
+
+function fmt(n){ return Number(n).toLocaleString('ru-RU', {maximumFractionDigits:0}); }
+function todayStr(){ return new Date().toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'2-digit'}); }
+document.getElementById('today').textContent = todayStr();
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1400);
+  try{ Telegram.WebApp.HapticFeedback.notificationOccurred('success'); }catch(e){}
+}
+
+async function loadAll(){
+  const { data: audiData, error: audiErr } = await sb.from('audi_savings').select('*').order('created_at', {ascending:true});
+  const { data: parkData, error: parkErr } = await sb.from('parking_savings').select('*').order('created_at', {ascending:true});
+  if(audiErr || parkErr){
+    document.getElementById('loadingScreen').textContent = 'Ошибка подключения к базе. Проверь Supabase.';
+    return;
+  }
+  audiEntries = audiData || [];
+  parkEntries = parkData || [];
+  const savedGoal = localStorage.getItem(GOAL_KEY);
+  if(savedGoal) audiGoal = parseFloat(savedGoal);
+  render();
+  document.getElementById('loadingScreen').style.display = 'none';
+}
+
+function render(){
+  const total = audiEntries.reduce((s,e)=>s+Number(e.amount),0);
+  document.getElementById('audiTotal').textContent = fmt(total);
+  document.getElementById('audiGoalDisp').textContent = fmt(audiGoal);
+  document.getElementById('audiGoalInput').placeholder = fmt(audiGoal);
+  const pct = audiGoal > 0 ? Math.min(100, (total/audiGoal)*100) : 0;
+  document.getElementById('audiBar').style.width = pct + '%';
+  document.getElementById('audiPct').textContent = pct.toFixed(1) + '%';
+  document.getElementById('audiLeft').textContent = 'осталось ' + fmt(Math.max(0,audiGoal-total)) + ' €';
+
+  const audiList = document.getElementById('audiHistList');
+  audiList.innerHTML = audiEntries.length === 0 ? '<div class="hist-empty">Пока пусто</div>' :
+    audiEntries.slice().reverse().map(e => `
+      <div class="hist-row">
+        <span class="h-date">${new Date(e.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'})}</span>
+        <span class="h-amt ${e.amount>=0?'pos':'neg'}">${e.amount>=0?'+':''}${fmt(e.amount)} €</span>
+        <span class="h-del" data-del-audi="${e.id}">✕</span>
+      </div>`).join('');
+
+  const eurTotal = parkEntries.filter(e=>e.currency==='EUR').reduce((s,e)=>s+Number(e.amount),0);
+  const usdTotal = parkEntries.filter(e=>e.currency==='USD').reduce((s,e)=>s+Number(e.amount),0);
+  document.getElementById('parkEur').textContent = fmt(eurTotal) + ' €';
+  document.getElementById('parkUsd').textContent = '$' + fmt(usdTotal);
+  document.getElementById('parkTotalEur').textContent = fmt(eurTotal + usdTotal*0.92);
+
+  const parkList = document.getElementById('parkHistList');
+  parkList.innerHTML = parkEntries.length === 0 ? '<div class="hist-empty">Пока пусто</div>' :
+    parkEntries.slice().reverse().map(e => `
+      <div class="hist-row">
+        <span class="h-date">${new Date(e.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'})}</span>
+        <span class="h-amt ${e.amount>=0?'pos':'neg'}">${e.amount>=0?'+':''}${fmt(e.amount)} ${e.currency==='EUR'?'€':'$'}</span>
+        <span class="h-del" data-del-park="${e.id}">✕</span>
+      </div>`).join('');
+}
+
+document.querySelectorAll('[data-audi-quick]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('[data-audi-quick]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('audiAmt').value = btn.dataset.audiQuick;
+  });
+});
+
+async function addAudi(sign){
+  const val = parseFloat(document.getElementById('audiAmt').value);
+  if(!val || val<=0){ showToast('Введи сумму'); return; }
+  const amount = sign*val;
+  const { data, error } = await sb.from('audi_savings').insert({amount}).select();
+  if(error){ showToast('Ошибка записи'); return; }
+  audiEntries.push(data[0]);
+  render();
+  showToast((sign>0?'Добавлено +':'Списано −') + fmt(val) + ' €');
+}
+document.getElementById('audiAdd').addEventListener('click', ()=>addAudi(1));
+document.getElementById('audiSub').addEventListener('click', ()=>addAudi(-1));
+
+async function addPark(sign){
+  const val = parseFloat(document.getElementById('parkAmt').value);
+  const cur = document.getElementById('parkCur').value;
+  if(!val || val<=0){ showToast('Введи сумму'); return; }
+  const amount = sign*val;
+  const { data, error } = await sb.from('parking_savings').insert({amount, currency:cur}).select();
+  if(error){ showToast('Ошибка записи'); return; }
+  parkEntries.push(data[0]);
+  render();
+  document.getElementById('parkAmt').value = '';
+  showToast((sign>0?'Добавлено +':'Списано −') + fmt(val) + (cur==='EUR'?' €':' $'));
+}
+document.getElementById('parkAdd').addEventListener('click', ()=>addPark(1));
+document.getElementById('parkSub').addEventListener('click', ()=>addPark(-1));
+
+document.getElementById('audiGoalInput').addEventListener('change', (e)=>{
+  const v = parseFloat(e.target.value);
+  if(v && v>0){
+    audiGoal = v;
+    localStorage.setItem(GOAL_KEY, v);
+    e.target.value = '';
+    render();
+    showToast('Цель обновлена');
+  }
+});
+
+document.getElementById('audiHistToggle').addEventListener('click', ()=>{
+  document.getElementById('audiHistList').classList.toggle('open');
+});
+document.getElementById('parkHistToggle').addEventListener('click', ()=>{
+  document.getElementById('parkHistList').classList.toggle('open');
+});
+
+document.getElementById('audiHistList').addEventListener('click', async (e)=>{
+  const id = e.target.dataset.delAudi;
+  if(id){
+    await sb.from('audi_savings').delete().eq('id', id);
+    audiEntries = audiEntries.filter(x=>String(x.id)!==id);
+    render();
+  }
+});
+document.getElementById('parkHistList').addEventListener('click', async (e)=>{
+  const id = e.target.dataset.delPark;
+  if(id){
+    await sb.from('parking_savings').delete().eq('id', id);
+    parkEntries = parkEntries.filter(x=>String(x.id)!==id);
+    render();
+  }
+});
+
+loadAll();
+</script>
+</body>
+</html>
