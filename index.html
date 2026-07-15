@@ -358,6 +358,7 @@ function renderWeek(){
     statusEl.style.color = 'var(--silver-dim)';
   }
 }
+function renderChart(){
   const ctx = document.getElementById('audiChart');
   if(audiEntries.length === 0){
     if(audiChartInstance){ audiChartInstance.destroy(); audiChartInstance = null; }
