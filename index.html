@@ -87,6 +87,7 @@
   .split-val{font-family:'JetBrains Mono',monospace; font-size:18px; font-weight:700;}
   .split-val.eur{color:var(--teal);}
   .split-val.usd{color:var(--usd);}
+  .split-val.mdl{color:#8DA3E8;}
 
   .hist{margin-top:14px;}
   .hist-title{font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--silver-dim); letter-spacing:1px; margin-bottom:6px; display:flex; justify-content:space-between; cursor:pointer; user-select:none;}
@@ -107,6 +108,8 @@
   .split-alloc-row .amt-input{max-width:110px; text-align:right;}
   .split-remain{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--silver-dim); text-align:right; margin-top:2px;}
   .split-remain.over{color:var(--red);}
+  .collect-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .collect-label{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--silver-dim); width:32px; text-align:right;}
 
   .loading{position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; font-family:'JetBrains Mono',monospace; color:var(--silver-dim); font-size:13px; z-index:100;}
 </style>
@@ -183,22 +186,34 @@
   <!-- DAILY PARKING PICKUP / SPLIT -->
   <div class="chart-card" id="splitCard">
     <div class="chart-card-title">Забрал с парковки сегодня</div>
-    <div class="row">
-      <select class="cur-select" id="splitCur">
-        <option value="EUR">€</option>
-        <option value="USD">$</option>
-      </select>
-      <input class="amt-input" id="splitTotal" type="number" inputmode="decimal" placeholder="сколько всего забрал">
+    <div class="collect-row">
+      <span class="collect-label">$</span>
+      <input class="amt-input" id="collectUsd" type="number" inputmode="decimal" placeholder="0">
     </div>
+    <div class="collect-row">
+      <span class="collect-label">€</span>
+      <input class="amt-input" id="collectEur" type="number" inputmode="decimal" placeholder="0">
+    </div>
+    <div class="collect-row">
+      <span class="collect-label">Lei</span>
+      <input class="amt-input" id="collectLei" type="number" inputmode="decimal" placeholder="0">
+    </div>
+    <div class="split-remain" id="collectTotal" style="text-align:left; margin:6px 0 12px;">Итого: 0 € экв.</div>
+
     <div class="split-alloc-row">
-      <span class="split-alloc-label">→ на Audi Q8</span>
+      <span class="split-alloc-label">→ на Audi Q8, €</span>
       <input class="amt-input" id="splitAudi" type="number" inputmode="decimal" placeholder="0">
     </div>
     <div class="split-alloc-row">
       <span class="split-alloc-label">→ в копилку Парковка</span>
+      <select class="cur-select" id="splitCur">
+        <option value="EUR">€</option>
+        <option value="USD">$</option>
+        <option value="MDL">Lei</option>
+      </select>
       <input class="amt-input" id="splitPark" type="number" inputmode="decimal" placeholder="0">
     </div>
-    <div class="split-remain" id="splitRemain">Остаток не распределён: 0 €</div>
+    <div class="split-remain" id="splitRemain">Остаток не распределён: 0 € экв.</div>
     <button class="btn btn-plus audi" id="splitConfirm" style="width:100%; margin-top:10px; padding:12px;">Разнести по копилкам</button>
   </div>
 
@@ -230,12 +245,17 @@
         <div class="split-cur">USD</div>
         <div class="split-val usd" id="parkUsd">$0</div>
       </div>
+      <div class="split-item">
+        <div class="split-cur">MDL</div>
+        <div class="split-val mdl" id="parkMdl">0 lei</div>
+      </div>
     </div>
 
     <div class="row" style="margin-top:14px;">
       <select class="cur-select" id="parkCur">
         <option value="EUR">€</option>
         <option value="USD">$</option>
+        <option value="MDL">Lei</option>
       </select>
       <input class="amt-input" id="parkAmt" type="number" inputmode="decimal" placeholder="сумма">
       <button class="btn btn-plus park" id="parkAdd">+</button>
@@ -428,9 +448,11 @@ function render(){
 
   const eurTotal = parkEntries.filter(e=>e.currency==='EUR').reduce((s,e)=>s+Number(e.amount),0);
   const usdTotal = parkEntries.filter(e=>e.currency==='USD').reduce((s,e)=>s+Number(e.amount),0);
+  const mdlTotal = parkEntries.filter(e=>e.currency==='MDL').reduce((s,e)=>s+Number(e.amount),0);
   document.getElementById('parkEur').textContent = fmt(eurTotal) + ' €';
   document.getElementById('parkUsd').textContent = '$' + fmt(usdTotal);
-  document.getElementById('parkTotalEur').textContent = fmt(eurTotal + usdTotal*0.92);
+  document.getElementById('parkMdl').textContent = fmt(mdlTotal) + ' lei';
+  document.getElementById('parkTotalEur').textContent = fmt(eurTotal + usdTotal*0.92 + mdlTotal*0.05);
 
   const parkList = document.getElementById('parkHistList');
   parkList.innerHTML = parkEntries.length === 0 ? '<div class="hist-empty">Пока пусто</div>' :
@@ -540,33 +562,45 @@ document.getElementById('parkHistList').addEventListener('click', async (e)=>{
   }
 });
 
+function toEurEquiv(amount, cur){
+  if(cur === 'USD') return amount * 0.92;
+  if(cur === 'MDL') return amount * 0.05;
+  return amount;
+}
+
 function updateSplitRemain(){
-  const total = parseFloat(document.getElementById('splitTotal').value) || 0;
+  const usd = parseFloat(document.getElementById('collectUsd').value) || 0;
+  const eur = parseFloat(document.getElementById('collectEur').value) || 0;
+  const lei = parseFloat(document.getElementById('collectLei').value) || 0;
+  const totalEur = eur + usd*0.92 + lei*0.05;
+  document.getElementById('collectTotal').textContent = 'Итого: ~' + fmt(totalEur) + ' € экв.';
+
   const toAudi = parseFloat(document.getElementById('splitAudi').value) || 0;
-  const toPark = parseFloat(document.getElementById('splitPark').value) || 0;
-  const remain = total - toAudi - toPark;
+  const toParkAmt = parseFloat(document.getElementById('splitPark').value) || 0;
+  const toParkCur = document.getElementById('splitCur').value;
+  const toParkEur = toEurEquiv(toParkAmt, toParkCur);
+
+  const remain = totalEur - toAudi - toParkEur;
   const el = document.getElementById('splitRemain');
-  if(remain < 0){
-    el.textContent = 'Распределено больше, чем забрал: на ' + fmt(Math.abs(remain)) + ' € больше';
+  if(remain < -0.01){
+    el.textContent = 'Распределено больше, чем забрал: на ~' + fmt(Math.abs(remain)) + ' € больше';
     el.className = 'split-remain over';
   } else {
-    el.textContent = 'Остаток не распределён: ' + fmt(remain) + ' €';
+    el.textContent = 'Остаток не распределён: ~' + fmt(remain) + ' € экв.';
     el.className = 'split-remain';
   }
 }
-['splitTotal','splitAudi','splitPark'].forEach(id=>{
+['collectUsd','collectEur','collectLei','splitAudi','splitPark','splitCur'].forEach(id=>{
   document.getElementById(id).addEventListener('input', updateSplitRemain);
+  document.getElementById(id).addEventListener('change', updateSplitRemain);
 });
 
 document.getElementById('splitConfirm').addEventListener('click', async ()=>{
-  const total = parseFloat(document.getElementById('splitTotal').value) || 0;
   const toAudi = parseFloat(document.getElementById('splitAudi').value) || 0;
   const toPark = parseFloat(document.getElementById('splitPark').value) || 0;
   const cur = document.getElementById('splitCur').value;
 
-  if(total <= 0){ showToast('Укажи сколько забрал'); return; }
   if(toAudi <= 0 && toPark <= 0){ showToast('Укажи хотя бы одну сумму для копилки'); return; }
-  if(toAudi + toPark > total){ showToast('Сумма копилок больше забранного'); return; }
 
   if(toAudi > 0){
     const { data, error } = await sb.from('audi_savings').insert({amount: toAudi}).select();
@@ -579,11 +613,14 @@ document.getElementById('splitConfirm').addEventListener('click', async ()=>{
     parkEntries.push(data[0]);
   }
   render();
-  document.getElementById('splitTotal').value = '';
+  document.getElementById('collectUsd').value = '';
+  document.getElementById('collectEur').value = '';
+  document.getElementById('collectLei').value = '';
   document.getElementById('splitAudi').value = '';
   document.getElementById('splitPark').value = '';
   updateSplitRemain();
-  showToast('Разнесено: ' + (toAudi>0? '+'+fmt(toAudi)+'€ Audi ':'') + (toPark>0? '+'+fmt(toPark)+(cur==='EUR'?'€':'$')+' Парковка':''));
+  const curLabel = cur==='EUR'?'€':(cur==='USD'?'$':'lei');
+  showToast('Разнесено: ' + (toAudi>0? '+'+fmt(toAudi)+'€ Audi ':'') + (toPark>0? '+'+fmt(toPark)+curLabel+' Парковка':''));
 });
 
 loadAll();
