@@ -124,35 +124,26 @@
     <span id="today"></span>
   </div>
 
-  <!-- HERO: AUDI Q8 -->
+  <!-- HERO: FAMILY -->
   <div class="hero">
     <div class="hero-top">
-      <div class="hero-label">Копилка · Audi Q8</div>
+      <div class="hero-label">Копилка · Семья</div>
       <div class="hero-goal-edit">цель <input type="number" id="audiGoalInput" placeholder="65000"> €</div>
     </div>
     <div class="hero-num" id="audiTotal">0<span>€</span></div>
     <div class="hero-sub" id="audiPctSub">0% от 65 000 €</div>
     <div class="hero-bar-track"><div class="hero-bar-fill" id="audiBar"></div></div>
 
-    <svg class="car-svg" viewBox="0 0 600 160" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="carGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3A4454"/>
-          <stop offset="100%" stop-color="#1A2029"/>
-        </linearGradient>
-      </defs>
-      <ellipse cx="300" cy="140" rx="260" ry="10" fill="#000" opacity="0.35"/>
-      <path d="M40 110 C40 90 60 78 90 74 L140 55 C160 46 190 40 230 40 L370 40 C405 40 430 46 452 58 L500 78 C525 82 545 92 552 108 L552 120 C552 126 547 130 541 130 L490 130 C490 112 476 98 458 98 C440 98 426 112 426 130 L190 130 C190 112 176 98 158 98 C140 98 126 112 126 130 L60 130 C49 130 40 121 40 120 Z"
-        fill="url(#carGrad)" stroke="#4A5568" stroke-width="1.5"/>
-      <path d="M158 55 L222 55 L214 43 L172 43 Z" fill="#0D1119" opacity="0.9"/>
-      <path d="M232 43 L360 43 L372 55 L228 55 Z" fill="#0D1119" opacity="0.9"/>
-      <circle cx="458" cy="130" r="26" fill="#12171F" stroke="#6E7885" stroke-width="2"/>
-      <circle cx="458" cy="130" r="11" fill="#3A4454"/>
-      <circle cx="158" cy="130" r="26" fill="#12171F" stroke="#6E7885" stroke-width="2"/>
-      <circle cx="158" cy="130" r="11" fill="#3A4454"/>
-      <rect x="500" y="82" width="14" height="6" rx="2" fill="#F2536B"/>
-      <rect x="52" y="94" width="10" height="5" rx="2" fill="#E8EDF2" opacity="0.8"/>
-    </svg>
+    <div class="split" style="border-top:none; margin-top:16px; padding-top:0;">
+      <div class="split-item">
+        <div class="split-cur">EUR</div>
+        <div class="split-val eur" id="famEur">0 €</div>
+      </div>
+      <div class="split-item">
+        <div class="split-cur">USD</div>
+        <div class="split-val usd" id="famUsd">$0</div>
+      </div>
+    </div>
 
     <div class="predict" id="predictBox">
       <div class="predict-icon">📈</div>
@@ -160,15 +151,14 @@
     </div>
     <div class="hero-goal-edit" style="margin-top:8px; position:relative; z-index:2;">плановый темп <input type="number" id="audiRateInput" placeholder="500"> €/день</div>
 
-    <div class="hero-actions">
-      <button class="btn-quick active" data-audi-quick="500">+500</button>
-      <button class="btn-quick" data-audi-quick="250">+250</button>
-      <button class="btn-quick" data-audi-quick="1000">+1000</button>
+    <div class="hero-row" style="margin-top:14px;">
+      <input class="amt-input" id="famAmtEur" type="number" inputmode="decimal" placeholder="€">
+      <input class="amt-input" id="famAmtUsd" type="number" inputmode="decimal" placeholder="$">
     </div>
-    <div class="hero-row">
-      <input class="amt-input" id="audiAmt" type="number" inputmode="decimal" value="500">
-      <button class="btn btn-plus audi" id="audiAdd">+ Внести</button>
-      <button class="btn btn-minus" id="audiSub">−</button>
+    <input class="amt-input" id="famNote" type="text" placeholder="комментарий (для списания — напр. аренда, резина)" style="width:100%; margin-bottom:8px;">
+    <div class="hero-row" style="padding-bottom:18px;">
+      <button class="btn btn-plus audi" id="audiAdd" style="flex:1;">+ Внести</button>
+      <button class="btn btn-minus" id="audiSub" style="flex:1;">− Списать</button>
     </div>
   </div>
 
@@ -201,7 +191,11 @@
     <div class="split-remain" id="collectTotal" style="text-align:left; margin:6px 0 12px;">Итого: 0 € экв.</div>
 
     <div class="split-alloc-row">
-      <span class="split-alloc-label">→ на Audi Q8, €</span>
+      <span class="split-alloc-label">→ в Семью</span>
+      <select class="cur-select" id="splitFamCur">
+        <option value="EUR">€</option>
+        <option value="USD">$</option>
+      </select>
       <input class="amt-input" id="splitAudi" type="number" inputmode="decimal" placeholder="0">
     </div>
     <div class="split-alloc-row">
@@ -224,7 +218,7 @@
   </div>
 
   <div class="chart-card" style="padding-bottom:4px;">
-    <div class="chart-card-title" id="audiHistToggle" style="cursor:pointer; display:flex; justify-content:space-between;"><span>История · Audi Q8</span><span>▾</span></div>
+    <div class="chart-card-title" id="audiHistToggle" style="cursor:pointer; display:flex; justify-content:space-between;"><span>История · Семья</span><span>▾</span></div>
     <div class="hist-list" id="audiHistList"><div class="hist-empty">Пока пусто</div></div>
   </div>
 
@@ -261,6 +255,7 @@
       <button class="btn btn-plus park" id="parkAdd">+</button>
       <button class="btn btn-minus" id="parkSub">−</button>
     </div>
+    <input class="amt-input" id="parkNote" type="text" placeholder="комментарий (для списания)" style="width:100%; margin-top:8px;">
 
     <div class="hist">
       <div class="hist-title" id="parkHistToggle"><span>История</span><span>▾</span></div>
@@ -338,7 +333,7 @@ function computePrediction(total){
   const finishStr = finishDate.toLocaleDateString('ru-RU', {day:'2-digit', month:'long', year:'numeric'});
   const monthsLeft = (daysLeft/30.4).toFixed(1);
   return {
-    text: `При <b>${fmt(dailyRate)} €/день</b> купишь Q8 к <b>${finishStr}</b> (через ~${monthsLeft} мес., осталось ${fmt(remaining)} €)`,
+    text: `При <b>${fmt(dailyRate)} €/день</b> дойдёшь до цели к <b>${finishStr}</b> (через ~${monthsLeft} мес., осталось ${fmt(remaining)} €)`,
     ok: true
   };
 }
@@ -359,7 +354,7 @@ function renderWeek(){
   const {monday, sunday} = getWeekRange();
   const weekTotal = audiEntries
     .filter(e => { const d = new Date(e.created_at); return d >= monday && d <= sunday; })
-    .reduce((s,e)=>s+Number(e.amount),0);
+    .reduce((s,e)=>s + ((e.currency==='USD') ? Number(e.amount)*0.92 : Number(e.amount)), 0);
 
   document.getElementById('weekTotal').textContent = fmt(weekTotal);
   document.getElementById('weekTargetLabel').textContent = '/ ' + fmt(weekTarget) + ' €';
@@ -387,7 +382,7 @@ function renderChart(){
   }
   let running = 0;
   const points = audiEntries.map(e => {
-    running += Number(e.amount);
+    running += (e.currency==='USD') ? Number(e.amount)*0.92 : Number(e.amount);
     return { x: new Date(e.created_at), y: running };
   });
   const labels = points.map(p => p.x.toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit'}));
@@ -425,8 +420,12 @@ function renderChart(){
 }
 
 function render(){
-  const total = audiEntries.reduce((s,e)=>s+Number(e.amount),0);
+  const famEurTotal = audiEntries.filter(e=>(e.currency||'EUR')==='EUR').reduce((s,e)=>s+Number(e.amount),0);
+  const famUsdTotal = audiEntries.filter(e=>e.currency==='USD').reduce((s,e)=>s+Number(e.amount),0);
+  const total = famEurTotal + famUsdTotal*0.92;
   document.getElementById('audiTotal').innerHTML = fmt(total) + '<span>€</span>';
+  document.getElementById('famEur').textContent = fmt(famEurTotal) + ' €';
+  document.getElementById('famUsd').textContent = '$' + fmt(famUsdTotal);
   document.getElementById('audiGoalInput').placeholder = fmt(audiGoal);
   const pct = audiGoal > 0 ? Math.min(100, (total/audiGoal)*100) : 0;
   document.getElementById('audiBar').style.width = pct + '%';
@@ -439,12 +438,20 @@ function render(){
 
   const audiList = document.getElementById('audiHistList');
   audiList.innerHTML = audiEntries.length === 0 ? '<div class="hist-empty">Пока пусто</div>' :
-    audiEntries.slice().reverse().map(e => `
-      <div class="hist-row">
+    audiEntries.slice().reverse().map(e => {
+      const cur = e.currency || 'EUR';
+      const sym = cur === 'EUR' ? '€' : '$';
+      const noteHtml = e.note ? `<div style="font-size:10px; color:var(--silver-dim); margin-top:2px;">${e.note}</div>` : '';
+      return `
+      <div class="hist-row" style="align-items:flex-start;">
         <span class="h-date">${new Date(e.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'})}</span>
-        <span class="h-amt ${e.amount>=0?'pos':'neg'}">${e.amount>=0?'+':''}${fmt(e.amount)} €</span>
+        <span style="flex:1; text-align:right; margin-right:8px;">
+          <span class="h-amt ${e.amount>=0?'pos':'neg'}">${e.amount>=0?'+':''}${fmt(e.amount)} ${sym}</span>
+          ${noteHtml}
+        </span>
         <span class="h-del" data-del-audi="${e.id}">✕</span>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
   const eurTotal = parkEntries.filter(e=>e.currency==='EUR').reduce((s,e)=>s+Number(e.amount),0);
   const usdTotal = parkEntries.filter(e=>e.currency==='USD').reduce((s,e)=>s+Number(e.amount),0);
@@ -456,49 +463,59 @@ function render(){
 
   const parkList = document.getElementById('parkHistList');
   parkList.innerHTML = parkEntries.length === 0 ? '<div class="hist-empty">Пока пусто</div>' :
-    parkEntries.slice().reverse().map(e => `
-      <div class="hist-row">
+    parkEntries.slice().reverse().map(e => {
+      const noteHtml = e.note ? `<div style="font-size:10px; color:var(--silver-dim); margin-top:2px;">${e.note}</div>` : '';
+      return `
+      <div class="hist-row" style="align-items:flex-start;">
         <span class="h-date">${new Date(e.created_at).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',year:'2-digit'})}</span>
-        <span class="h-amt ${e.amount>=0?'pos':'neg'}">${e.amount>=0?'+':''}${fmt(e.amount)} ${e.currency==='EUR'?'€':'$'}</span>
+        <span style="flex:1; text-align:right; margin-right:8px;">
+          <span class="h-amt ${e.amount>=0?'pos':'neg'}">${e.amount>=0?'+':''}${fmt(e.amount)} ${e.currency==='EUR'?'€':(e.currency==='USD'?'$':'lei')}</span>
+          ${noteHtml}
+        </span>
         <span class="h-del" data-del-park="${e.id}">✕</span>
-      </div>`).join('');
+      </div>`;
+    }).join('');
 
   renderChart();
   renderWeek();
 }
 
-document.querySelectorAll('[data-audi-quick]').forEach(btn=>{
-  btn.addEventListener('click', ()=>{
-    document.querySelectorAll('[data-audi-quick]').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');
-    document.getElementById('audiAmt').value = btn.dataset.audiQuick;
-  });
-});
-
-async function addAudi(sign){
-  const val = parseFloat(document.getElementById('audiAmt').value);
-  if(!val || val<=0){ showToast('Введи сумму'); return; }
-  const amount = sign*val;
-  const { data, error } = await sb.from('audi_savings').insert({amount}).select();
+async function addFamily(sign){
+  const eurVal = parseFloat(document.getElementById('famAmtEur').value) || 0;
+  const usdVal = parseFloat(document.getElementById('famAmtUsd').value) || 0;
+  const note = document.getElementById('famNote').value.trim();
+  if(eurVal <= 0 && usdVal <= 0){ showToast('Укажи сумму в € или $'); return; }
+  const rows = [];
+  if(eurVal > 0) rows.push({amount: sign*eurVal, currency:'EUR', note: (sign<0 && note) ? note : null});
+  if(usdVal > 0) rows.push({amount: sign*usdVal, currency:'USD', note: (sign<0 && note) ? note : null});
+  const { data, error } = await sb.from('audi_savings').insert(rows).select();
   if(error){ showToast('Ошибка записи'); return; }
-  audiEntries.push(data[0]);
+  data.forEach(r => audiEntries.push(r));
   render();
-  showToast((sign>0?'Добавлено +':'Списано −') + fmt(val) + ' €');
+  document.getElementById('famAmtEur').value = '';
+  document.getElementById('famAmtUsd').value = '';
+  document.getElementById('famNote').value = '';
+  const parts = [];
+  if(eurVal>0) parts.push((sign>0?'+':'−')+fmt(eurVal)+'€');
+  if(usdVal>0) parts.push((sign>0?'+':'−')+fmt(usdVal)+'$');
+  showToast(parts.join(' '));
 }
-document.getElementById('audiAdd').addEventListener('click', ()=>addAudi(1));
-document.getElementById('audiSub').addEventListener('click', ()=>addAudi(-1));
+document.getElementById('audiAdd').addEventListener('click', ()=>addFamily(1));
+document.getElementById('audiSub').addEventListener('click', ()=>addFamily(-1));
 
 async function addPark(sign){
   const val = parseFloat(document.getElementById('parkAmt').value);
   const cur = document.getElementById('parkCur').value;
+  const note = document.getElementById('parkNote').value.trim();
   if(!val || val<=0){ showToast('Введи сумму'); return; }
   const amount = sign*val;
-  const { data, error } = await sb.from('parking_savings').insert({amount, currency:cur}).select();
+  const { data, error } = await sb.from('parking_savings').insert({amount, currency:cur, note:(sign<0 && note)?note:null}).select();
   if(error){ showToast('Ошибка записи'); return; }
   parkEntries.push(data[0]);
   render();
   document.getElementById('parkAmt').value = '';
-  showToast((sign>0?'Добавлено +':'Списано −') + fmt(val) + (cur==='EUR'?' €':' $'));
+  document.getElementById('parkNote').value = '';
+  showToast((sign>0?'Добавлено +':'Списано −') + fmt(val) + (cur==='EUR'?' €':(cur==='USD'?' $':' lei')));
 }
 document.getElementById('parkAdd').addEventListener('click', ()=>addPark(1));
 document.getElementById('parkSub').addEventListener('click', ()=>addPark(-1));
@@ -576,11 +593,13 @@ function updateSplitRemain(){
   document.getElementById('collectTotal').textContent = 'Итого: ~' + fmt(totalEur) + ' € экв.';
 
   const toAudi = parseFloat(document.getElementById('splitAudi').value) || 0;
+  const toAudiCur = document.getElementById('splitFamCur').value;
+  const toAudiEur = toEurEquiv(toAudi, toAudiCur);
   const toParkAmt = parseFloat(document.getElementById('splitPark').value) || 0;
   const toParkCur = document.getElementById('splitCur').value;
   const toParkEur = toEurEquiv(toParkAmt, toParkCur);
 
-  const remain = totalEur - toAudi - toParkEur;
+  const remain = totalEur - toAudiEur - toParkEur;
   const el = document.getElementById('splitRemain');
   if(remain < -0.01){
     el.textContent = 'Распределено больше, чем забрал: на ~' + fmt(Math.abs(remain)) + ' € больше';
@@ -590,21 +609,22 @@ function updateSplitRemain(){
     el.className = 'split-remain';
   }
 }
-['collectUsd','collectEur','collectLei','splitAudi','splitPark','splitCur'].forEach(id=>{
+['collectUsd','collectEur','collectLei','splitAudi','splitFamCur','splitPark','splitCur'].forEach(id=>{
   document.getElementById(id).addEventListener('input', updateSplitRemain);
   document.getElementById(id).addEventListener('change', updateSplitRemain);
 });
 
 document.getElementById('splitConfirm').addEventListener('click', async ()=>{
   const toAudi = parseFloat(document.getElementById('splitAudi').value) || 0;
+  const toAudiCur = document.getElementById('splitFamCur').value;
   const toPark = parseFloat(document.getElementById('splitPark').value) || 0;
   const cur = document.getElementById('splitCur').value;
 
   if(toAudi <= 0 && toPark <= 0){ showToast('Укажи хотя бы одну сумму для копилки'); return; }
 
   if(toAudi > 0){
-    const { data, error } = await sb.from('audi_savings').insert({amount: toAudi}).select();
-    if(error){ showToast('Ошибка записи в Audi'); return; }
+    const { data, error } = await sb.from('audi_savings').insert({amount: toAudi, currency: toAudiCur}).select();
+    if(error){ showToast('Ошибка записи в Семью'); return; }
     audiEntries.push(data[0]);
   }
   if(toPark > 0){
@@ -619,8 +639,9 @@ document.getElementById('splitConfirm').addEventListener('click', async ()=>{
   document.getElementById('splitAudi').value = '';
   document.getElementById('splitPark').value = '';
   updateSplitRemain();
-  const curLabel = cur==='EUR'?'€':(cur==='USD'?'$':'lei');
-  showToast('Разнесено: ' + (toAudi>0? '+'+fmt(toAudi)+'€ Audi ':'') + (toPark>0? '+'+fmt(toPark)+curLabel+' Парковка':''));
+  const audiCurLabel = toAudiCur==='EUR'?'€':'$';
+  const parkCurLabel = cur==='EUR'?'€':(cur==='USD'?'$':'lei');
+  showToast('Разнесено: ' + (toAudi>0? '+'+fmt(toAudi)+audiCurLabel+' Семья ':'') + (toPark>0? '+'+fmt(toPark)+parkCurLabel+' Парковка':''));
 });
 
 loadAll();
