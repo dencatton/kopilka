@@ -271,8 +271,8 @@
 try{ Telegram.WebApp.ready(); Telegram.WebApp.expand(); }catch(e){}
 
 // ====== SUPABASE CONFIG ======
-const SUPABASE_URL = 'https://xxdebkdnwwjbxtdnqjyk.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_jO13EJNNsQHjzpbaC6NjQg_tJrnBq-7';
+const SUPABASE_URL = 'https://zsrddmgiefmuwvcobkin.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_HymOoJdWXZIyCsmeDX0-SQ_YqE10tPq';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let audiEntries = [];
@@ -298,8 +298,8 @@ function showToast(msg){
 }
 
 async function loadAll(){
-  const { data: audiData, error: audiErr } = await sb.from('audi_savings').select('*').order('created_at', {ascending:true});
-  const { data: parkData, error: parkErr } = await sb.from('parking_savings').select('*').order('created_at', {ascending:true});
+  const { data: audiData, error: audiErr } = await sb.from('kopilka_audi').select('*').order('created_at', {ascending:true});
+  const { data: parkData, error: parkErr } = await sb.from('kopilka_parking').select('*').order('created_at', {ascending:true});
   if(audiErr || parkErr){
     document.getElementById('loadingScreen').textContent = 'Ошибка подключения к базе. Проверь Supabase.';
     return;
@@ -488,7 +488,7 @@ async function addFamily(sign){
   const rows = [];
   if(eurVal > 0) rows.push({amount: sign*eurVal, currency:'EUR', note: (sign<0 && note) ? note : null});
   if(usdVal > 0) rows.push({amount: sign*usdVal, currency:'USD', note: (sign<0 && note) ? note : null});
-  const { data, error } = await sb.from('audi_savings').insert(rows).select();
+  const { data, error } = await sb.from('kopilka_audi').insert(rows).select();
   if(error){ showToast('Ошибка записи'); return; }
   data.forEach(r => audiEntries.push(r));
   render();
@@ -509,7 +509,7 @@ async function addPark(sign){
   const note = document.getElementById('parkNote').value.trim();
   if(!val || val<=0){ showToast('Введи сумму'); return; }
   const amount = sign*val;
-  const { data, error } = await sb.from('parking_savings').insert({amount, currency:cur, note:(sign<0 && note)?note:null}).select();
+  const { data, error } = await sb.from('kopilka_parking').insert({amount, currency:cur, note:(sign<0 && note)?note:null}).select();
   if(error){ showToast('Ошибка записи'); return; }
   parkEntries.push(data[0]);
   render();
@@ -565,7 +565,7 @@ document.getElementById('parkHistToggle').addEventListener('click', ()=>{
 document.getElementById('audiHistList').addEventListener('click', async (e)=>{
   const id = e.target.dataset.delAudi;
   if(id){
-    await sb.from('audi_savings').delete().eq('id', id);
+    await sb.from('kopilka_audi').delete().eq('id', id);
     audiEntries = audiEntries.filter(x=>String(x.id)!==id);
     render();
   }
@@ -573,7 +573,7 @@ document.getElementById('audiHistList').addEventListener('click', async (e)=>{
 document.getElementById('parkHistList').addEventListener('click', async (e)=>{
   const id = e.target.dataset.delPark;
   if(id){
-    await sb.from('parking_savings').delete().eq('id', id);
+    await sb.from('kopilka_parking').delete().eq('id', id);
     parkEntries = parkEntries.filter(x=>String(x.id)!==id);
     render();
   }
@@ -623,12 +623,12 @@ document.getElementById('splitConfirm').addEventListener('click', async ()=>{
   if(toAudi <= 0 && toPark <= 0){ showToast('Укажи хотя бы одну сумму для копилки'); return; }
 
   if(toAudi > 0){
-    const { data, error } = await sb.from('audi_savings').insert({amount: toAudi, currency: toAudiCur}).select();
+    const { data, error } = await sb.from('kopilka_audi').insert({amount: toAudi, currency: toAudiCur}).select();
     if(error){ showToast('Ошибка записи в Семью'); return; }
     audiEntries.push(data[0]);
   }
   if(toPark > 0){
-    const { data, error } = await sb.from('parking_savings').insert({amount: toPark, currency: cur}).select();
+    const { data, error } = await sb.from('kopilka_parking').insert({amount: toPark, currency: cur}).select();
     if(error){ showToast('Ошибка записи в Парковку'); return; }
     parkEntries.push(data[0]);
   }
